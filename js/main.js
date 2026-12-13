@@ -185,13 +185,15 @@ $$('.copy').forEach(b => b.addEventListener('click', async () => {
 $$('.archwin').forEach(a => a.insertAdjacentHTML('beforeend', archLines()));
 
 /* ---------- our story ---------- */
-const src = n => `img/${n}.jpg`;
+const src = n => `img/${n}.jpg`, sm = n => `img/sm/${n}.jpg`;
+/* big story photos: the small copy on phones, the full one on large screens; polaroids always use the small copy */
+const bigImg = n => `<img src="${sm(n)}" srcset="${sm(n)} 480w, ${src(n)} 960w" sizes="(max-width: 700px) 92vw, 46vw" alt="" decoding="async" fetchpriority="low">`;
 $('#scenes').innerHTML = STORY.map((sc, i) => {
   const arch = i % 2 === 0;
   return `<article class="scene${i % 2 ? ' flip' : ''}">
-    <figure class="sc-big ${arch ? 'arch' : 'rect'}" data-photo="${sc.big}"><div class="frame"><img src="${src(sc.big)}" alt="" loading="lazy"></div>${arch ? archLines() : ''}</figure>
+    <figure class="sc-big ${arch ? 'arch' : 'rect'}" data-photo="${sc.big}"><div class="frame">${bigImg(sc.big)}</div>${arch ? archLines() : ''}</figure>
     <div class="sc-cap rv"><p class="sc-season">${sc.season}</p><h3>${sc.title}</h3></div>
-    <div class="sc-pols">${sc.pols.map(([n, c], k) => `<figure class="pol ${k ? 'b' : 'a'}" data-photo="${n}"><img src="${src(n)}" alt="" loading="lazy"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
+    <div class="sc-pols">${sc.pols.map(([n, c], k) => `<figure class="pol ${k ? 'b' : 'a'}" data-photo="${n}"><img src="${sm(n)}" alt="" decoding="async" fetchpriority="low"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
   </article>`;
 }).join('');
 
@@ -199,14 +201,19 @@ $('#scenes').innerHTML = STORY.map((sc, i) => {
 const lb = $('#lb'), lbTrack = $('#lbTrack'), lbN = $('#lbN');
 let lbBuilt = false, lastFocus = null;
 const lbIndex = () => Math.round(lbTrack.scrollLeft / lbTrack.clientWidth);
-const lbGo = (i, smooth) => { i = Math.max(0, Math.min(ALBUM.length - 1, i)); lbTrack.scrollTo({ left: i * lbTrack.clientWidth, behavior: smooth && !reduce ? 'smooth' : 'auto' }); lbN.textContent = `${i + 1} / ${ALBUM.length}`; };
+const sharpen = i => [i, i + 1, i - 1, i + 2].forEach(k => {   // full-size photo for this slide and its neighbours, swapped in once decoded
+  const f = lbTrack.children[k], im = f && f.querySelector('img[data-full]'); if (!im) return;
+  const url = im.dataset.full; delete im.dataset.full; im.loading = 'eager';
+  const pre = new Image(); pre.src = url; (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).then(() => { im.src = url; });
+});
+const lbGo = (i, smooth) => { i = Math.max(0, Math.min(ALBUM.length - 1, i)); sharpen(i); lbTrack.scrollTo({ left: i * lbTrack.clientWidth, behavior: smooth && !reduce ? 'smooth' : 'auto' }); lbN.textContent = `${i + 1} / ${ALBUM.length}`; };
 function openAlbum(name) {
-  if (!lbBuilt) { lbTrack.innerHTML = ALBUM.map((n, i) => `<figure><img src="${src(n)}" alt="Photo ${i + 1} of ${ALBUM.length}" loading="lazy" decoding="async"></figure>`).join(''); lbBuilt = true; }
+  if (!lbBuilt) { lbTrack.innerHTML = ALBUM.map((n, i) => `<figure><img src="${sm(n)}" data-full="${src(n)}" alt="Photo ${i + 1} of ${ALBUM.length}" loading="lazy" decoding="async"></figure>`).join(''); lbBuilt = true; }
   lastFocus = document.activeElement; lb.hidden = false; body.classList.add('lb-open'); document.documentElement.style.overflow = 'hidden';
   lbGo(Math.max(0, ALBUM.indexOf(name)), false); $('#lbClose').focus();
 }
 function closeAlbum() { lb.hidden = true; body.classList.remove('lb-open'); document.documentElement.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
-lbTrack.addEventListener('scroll', () => { lbN.textContent = `${lbIndex() + 1} / ${ALBUM.length}`; }, { passive: true });
+lbTrack.addEventListener('scroll', () => { const i = lbIndex(); lbN.textContent = `${i + 1} / ${ALBUM.length}`; sharpen(i); }, { passive: true });
 $('#lbClose').addEventListener('click', closeAlbum);
 $('#lbPrev').addEventListener('click', () => lbGo(lbIndex() - 1, true));
 $('#lbNext').addEventListener('click', () => lbGo(lbIndex() + 1, true));
@@ -234,7 +241,7 @@ $('#share').href = `https://wa.me/?text=${enc(`You're invited to the wedding of 
 /* ---------- petals with depth of field, and gold dust ---------- */
 const fx = (() => {
   const cv = $('#fx'), cx = cv.getContext('2d');
-  let W, H, dpr, parts = [], dust = [], sparks = [], running = false, ambient = 0, burstAt = 0;
+  let W, H, dpr, parts = [], dust = [], sparks = [], running = false, ambient = 0, burstAt = 0, lastT = 0;
   const COLS = THEME.petals, STARS = THEME.particles === 'stars';
   const sprite = (c, blur) => {
     const s = 64, pad = 18, o = document.createElement('canvas'); o.width = o.height = s + pad * 2;
@@ -255,7 +262,7 @@ const fx = (() => {
     return o;
   };
   const SPR = COLS.map(c => [sprite(c, 0), sprite(c, 2.5), sprite(c, 7)]);
-  const resize = () => { dpr = innerWidth < 760 ? 1 : Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  const resize = () => { dpr = 1; W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); };
   const LAYERS = [{ s: [9, 14], v: [.35, .6], b: 0, a: .75 }, { s: [16, 24], v: [.7, 1.1], b: 1, a: .9 }, { s: [44, 64], v: [1.6, 2.3], b: 2, a: .85 }];
   const mk = (burst, layer) => {
     const L = LAYERS[layer], c = Math.floor(Math.random() * COLS.length);
@@ -267,31 +274,32 @@ const fx = (() => {
     [[small ? 30 : 60, 0], [small ? 12 : 28, 1], [small ? 3 : 7, 2]].forEach(([k, l]) => { for (let i = 0; i < k * n; i++) parts.push(mk(true, l)); });
     start();
   };
-  const frame = () => {
+  const frame = now => {
+    const f = Math.min(3, Math.max(.25, (now - lastT) / 16.667)); lastT = now;   // movement per 60th of a second, so 120 Hz screens and slow phones move at the same speed
     cx.clearRect(0, 0, W, H);
     for (const d of dust) {
-      d.y -= d.v; d.t += .02; if (d.y < -10) { d.y = H + 10; d.x = Math.random() * W; }
+      d.y -= d.v * f; d.t += .02 * f; if (d.y < -10) { d.y = H + 10; d.x = Math.random() * W; }
       cx.globalAlpha = (.35 + .65 * Math.abs(Math.sin(d.t))) * d.a; cx.fillStyle = THEME.dust; cx.beginPath(); cx.arc(d.x, d.y, d.r, 0, 6.28); cx.fill();
     }
     const cap = ambient * (W < 700 ? 12 : 22), fading = !ambient && performance.now() - burstAt > 7000;
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
-      p.ph += .02; p.x += p.vx + Math.sin(p.ph) * .6 * (p.L + 1) * .5; p.y += p.vy; p.r += p.vr;
-      if (fading) { p.a -= .012; if (p.a <= 0) { parts.splice(i, 1); continue; } }
+      p.ph += .02 * f; p.x += (p.vx + Math.sin(p.ph) * .6 * (p.L + 1) * .5) * f; p.y += p.vy * f; p.r += p.vr * f;
+      if (fading) { p.a -= .012 * f; if (p.a <= 0) { parts.splice(i, 1); continue; } }
       if (p.y > H + 70) { if (parts.length > cap) { parts.splice(i, 1); continue; } Object.assign(p, mk(false, p.L)); }
       const flip = Math.cos(p.ph * 1.3);
       cx.save(); cx.globalAlpha = p.a; cx.translate(p.x, p.y); cx.rotate(p.r); cx.scale(1, .35 + .65 * Math.abs(flip));
       const k = p.s / 64; cx.drawImage(p.img, -p.img.width * k / 2, -p.img.height * k / 2, p.img.width * k, p.img.height * k); cx.restore();
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
-      const k = sparks[i]; k.x += k.vx; k.y += k.vy; k.vy += k.g; k.vx *= .97; k.life -= k.dl;
+      const k = sparks[i]; k.x += k.vx * f; k.y += k.vy * f; k.vy += k.g * f; k.vx *= Math.pow(.97, f); k.life -= k.dl * f;
       if (k.life <= 0) { sparks.splice(i, 1); continue; }
       cx.globalAlpha = k.life; cx.fillStyle = k.c; cx.beginPath(); cx.arc(k.x, k.y, k.r * (.4 + .6 * k.life), 0, 6.29); cx.fill();
     }
     cx.globalAlpha = 1;
     if (parts.length || dust.length || sparks.length) requestAnimationFrame(frame); else running = false;
   };
-  function start() { if (reduce || running) return; running = true; requestAnimationFrame(frame); }
+  function start() { if (reduce || running) return; running = true; lastT = performance.now(); requestAnimationFrame(frame); }
   resize(); addEventListener('resize', resize);
   const SPARK = ['#f3dc9a', '#ffe9b0', '#ffffff', '#f06a86', '#ffc94d'];
   const pop = (x, y, n = 16, cols = SPARK, spread = 1) => {
@@ -463,6 +471,7 @@ function heroIn() {
 /* intro: write the guest's name on the "To," line, and float the gold dust */
 if (G && !reduce) { G.set(card, { transformPerspective: 2400, opacity: 0 }); G.set('.intro-hint', { opacity: 0 }); }
 function startIntro() {
+  const hi = $('#heroImg'); if (hi && hi.decode) hi.decode().catch(() => {});
   fx.dustOn(innerWidth < 700 ? 40 : 70);
   if (G && !reduce) {
     G.fromTo(card, { y: 60, rotateX: 18, opacity: 0 }, { y: 0, rotateX: 0, opacity: 1, duration: 1.6, ease: 'power3.out', delay: .2 });
@@ -659,5 +668,12 @@ if (G && ST && !reduce) {
 } else {
   const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { markIn(e.target); io.unobserve(e.target); } }), { threshold: .2 }) : null;
   chEls.forEach(c => io ? io.observe(c) : markIn(c));
+}
+
+/* ---------- the small looping animations inside drawings pause while off screen (they repaint every frame) ---------- */
+if ('IntersectionObserver' in window) {
+  const boxes = new Set($$('.spin-a, .spin-b, .orbit, .flame, .phera').map(el => el.closest('.ch-art, .diyas, [data-art], section, header')).filter(Boolean));
+  const pio = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('paused', !e.isIntersecting)), { rootMargin: '120px' });
+  boxes.forEach(b => { b.classList.add('paused'); pio.observe(b); });
 }
 }

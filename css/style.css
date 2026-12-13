@@ -74,7 +74,7 @@ img{max-width:100%}
 .intro-glow{position:absolute;width:120vmax;height:120vmax;left:50%;top:46%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(243,220,154,.20),rgba(243,220,154,0) 45%);pointer-events:none}
 .stage{perspective:2400px;perspective-origin:50% 40%}
 .card3d{--cw:min(88vw,460px,calc(70svh*.75));position:relative;width:var(--cw);aspect-ratio:3/4;transform-style:preserve-3d;container-type:inline-size}
-.card3d::after{content:"";position:absolute;left:6%;right:6%;bottom:-6%;height:12%;background:radial-gradient(closest-side,rgba(0,0,0,.55),transparent);filter:blur(10px);transform:translateZ(-40px);z-index:-1}
+.card3d::after{content:"";position:absolute;left:2%;right:2%;bottom:-8%;height:16%;background:radial-gradient(closest-side,rgba(0,0,0,.5),rgba(0,0,0,.22) 55%,rgba(0,0,0,0));transform:translateZ(-40px);z-index:-1}
 .inner{position:absolute;inset:0;border-radius:2px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2cqw;text-align:center;
   background:var(--damask),radial-gradient(120% 90% at 50% 30%,var(--velvet-hi),var(--velvet) 55%,var(--velvet-d));box-shadow:inset 0 0 0 1.6cqw rgba(0,0,0,.08),inset 0 0 0 2.2cqw rgba(226,194,122,.5)}
 .inner-halo{position:absolute;left:5cqw;top:3.6cqw;width:90cqw;height:90cqw;opacity:.85}
@@ -171,7 +171,8 @@ img{max-width:100%}
 .sec-mark{width:72px;aspect-ratio:1;margin:0 auto 26px}
 .lede{max-width:24em;margin:22px auto 0;font:italic 400 clamp(22px,3vw,34px)/1.4 var(--display);color:var(--ink);text-wrap:balance}
 .couple{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,min(34vw,410px)) minmax(0,1fr);grid-template-areas:"bride photo groom";align-items:center;gap:clamp(20px,4vw,64px);max-width:1160px;margin:clamp(48px,7vw,84px) auto 0}
-.cp-photo{grid-area:photo;position:relative;filter:drop-shadow(0 40px 50px rgba(var(--velvet-rgb),.3))}
+.cp-photo{grid-area:photo;position:relative;isolation:isolate}
+.cp-photo::before{content:"";position:absolute;left:-6%;right:-6%;bottom:-9%;height:34%;background:radial-gradient(closest-side,rgba(var(--velvet-rgb),.32),rgba(var(--velvet-rgb),0));z-index:-1;pointer-events:none}
 .cp-photo .archwin{aspect-ratio:3/4}
 .cp-photo img{transform:scale(1.08)}
 .person.bride{grid-area:bride}.person.groom{grid-area:groom}
@@ -401,13 +402,13 @@ html:not(.js) .loader{display:none}
 .sc-cap h3{margin:10px 0 0;font:400 clamp(36px,4.4vw,60px)/1.05 var(--display);text-wrap:balance}
 .sc-cap h3 em{font-family:var(--script);font-style:normal;font-size:1.15em;color:var(--gold-d)}
 .frame{position:relative;overflow:hidden;aspect-ratio:4/5;background:#e9dcc2}
-.frame img{position:absolute;left:0;top:-8%;width:100%;height:116%;object-fit:cover;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
-.sc-big:hover .frame img{transform:scale(1.03)}
+.frame img{position:absolute;left:0;top:-8%;width:100%;height:116%;object-fit:cover;transition:scale 1.2s cubic-bezier(.2,.8,.2,1)}
+.sc-big:hover .frame img{scale:1.03}
 .sc-big.arch .frame{-webkit-mask:var(--arch-mask) center/100% 100% no-repeat;mask:var(--arch-mask) center/100% 100% no-repeat}
 .sc-big.arch{position:relative}
 .sc-big.arch .aw-line{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .sc-big.rect .frame{box-shadow:0 0 0 10px var(--paper),0 0 0 11px var(--rule),0 50px 80px -40px rgba(var(--velvet-rgb),.5)}
-.pol{position:absolute;width:54%;margin:0;padding:9px 9px 40px;background:var(--pol-bg);box-shadow:0 24px 44px -22px rgba(60,20,10,.55);cursor:zoom-in;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.pol{position:absolute;width:54%;margin:0;padding:9px 9px 40px;background:var(--pol-bg);box-shadow:0 24px 44px -22px rgba(60,20,10,.55);cursor:zoom-in}
 .pol img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
 .pol figcaption{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:400 25px/1 var(--script);color:var(--velvet)}
 .pol::before{content:"";position:absolute;top:-12px;left:50%;width:74px;height:24px;margin-left:-37px;background:rgba(201,161,74,.35);transform:rotate(-3deg)}
@@ -480,3 +481,6 @@ html:not(.js) .loader{display:none}
 
 .h-guest{letter-spacing:.06em;text-transform:none;font:italic 16px/1.4 var(--display);color:var(--velvet)}
 @media (max-height:900px) and (max-width:700px){.has-guest .h-cue{display:none}}
+
+/* drawings whose little animations are off screen stop repainting */
+.paused,.paused *{animation-play-state:paused!important}

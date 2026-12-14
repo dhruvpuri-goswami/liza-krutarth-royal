@@ -437,9 +437,18 @@ html:not(.js) .loader{display:none}
 .cl-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(var(--deep-rgb),.92) 0%,rgba(var(--deep-rgb),.55) 40%,rgba(var(--deep-rgb),.7) 70%,rgba(var(--deep-rgb),.95) 100%)}
 .cl-in{position:relative}
 
+/* a scene with one photo and no polaroids: the words sit beside it, centred, with a gold rule */
+.scene.solo .sc-cap{grid-row:1/3;align-self:center;padding-bottom:0}
+.sc-line{margin:18px 0 0;max-width:19em;font:italic 400 clamp(19px,1.7vw,23px)/1.5 var(--display);color:var(--muted);text-wrap:balance}
+.scene.flip .sc-line{margin-left:auto}
+.scene.solo .sc-cap::after{content:"";display:block;width:72px;height:1px;margin-top:26px;background:linear-gradient(90deg,var(--gold),rgba(201,161,74,0))}
+.scene.solo.flip .sc-cap::after{margin-left:auto;background:linear-gradient(270deg,var(--gold),rgba(201,161,74,0))}
+
 @media (max-width:760px){
   .scene{grid-template-columns:1fr;grid-template-rows:none;row-gap:18px}
   .sc-cap,.scene.flip .sc-cap{grid-column:1;grid-row:auto;order:-1;text-align:center;padding:0}
+  .sc-line,.scene.flip .sc-line{margin:10px auto 0;font-size:18px}
+  .scene.solo .sc-cap::after,.scene.solo.flip .sc-cap::after{display:none}
   .sc-big,.scene.flip .sc-big{grid-column:1;grid-row:auto}
   .sc-pols,.scene.flip .sc-pols{grid-column:1;grid-row:auto;height:auto;aspect-ratio:1/.82;margin-top:16px}
   .pol{width:56%;padding:7px 7px 32px}

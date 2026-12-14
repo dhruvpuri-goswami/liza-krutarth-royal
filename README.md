@@ -15,6 +15,9 @@ Cloudflare Pages (Workers & Pages → Create → Pages → Upload assets) or Net
 ## Change things
 - **Song**: replace `assets/music.mp3` (same name), or put another MP3 in `assets/` and change `CONFIG.music` in `js/data.js`
   (`file`, `title` shown on the button, `start` second, `volume` 0 to 1).
-- Names, events, venues, photos and family wording: `js/data.js`.
+- Names, events, venues and family wording: `js/data.js`.
+- **Photos**: this design uses five photos, all in `img/royal/` (small copies in `img/royal/sm/`).
+  Swap one by replacing its file under the same name; the story captions and album order are in `ROYAL` in `js/data.js`.
+  `medallion.jpg` (card), `hero-wide.jpg` / `hero-tall.jpg` (window view), `couple.jpg` and `closing.jpg` are crops of those five.
 - Personal greeting: add `?to=Sharma%20Family` to the link.
 - Every page has `noindex`, so search engines won't list it; anyone with the link can open it.

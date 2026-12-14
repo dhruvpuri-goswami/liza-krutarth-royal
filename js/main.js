@@ -184,16 +184,17 @@ $$('.copy').forEach(b => b.addEventListener('click', async () => {
 }));
 $$('.archwin').forEach(a => a.insertAdjacentHTML('beforeend', archLines()));
 
-/* ---------- our story ---------- */
-const src = n => `img/${n}.jpg`, sm = n => `img/sm/${n}.jpg`;
-/* big story photos: the small copy on phones, the full one on large screens; polaroids always use the small copy */
-const bigImg = n => `<img src="${sm(n)}" srcset="${sm(n)} 480w, ${src(n)} 960w" sizes="(max-width: 700px) 92vw, 46vw" alt="" decoding="async" fetchpriority="low">`;
-$('#scenes').innerHTML = STORY.map((sc, i) => {
-  const arch = i % 2 === 0;
-  return `<article class="scene${i % 2 ? ' flip' : ''}">
-    <figure class="sc-big ${arch ? 'arch' : 'rect'}" data-photo="${sc.big}"><div class="frame">${bigImg(sc.big)}</div>${arch ? archLines() : ''}</figure>
-    <div class="sc-cap rv"><p class="sc-season">${sc.season}</p><h3>${sc.title}</h3></div>
-    <div class="sc-pols">${sc.pols.map(([n, c], k) => `<figure class="pol ${k ? 'b' : 'a'}" data-photo="${n}"><img src="${sm(n)}" alt="" decoding="async" fetchpriority="low"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>
+/* ---------- our story: this design uses only its own five photos (ROYAL in data.js, files in img/royal) ---------- */
+const PH = 'img/royal/', ALBUM_R = ROYAL.album;
+const src = n => `${PH}${n}.jpg`, sm = n => `${PH}sm/${n}.jpg`;
+/* big story photos: the small copy on phones, the full one on large screens */
+const bigImg = n => `<img src="${sm(n)}" srcset="${sm(n)} 600w, ${src(n)} 1200w" sizes="(max-width: 700px) 92vw, 46vw" alt="" decoding="async" fetchpriority="low">`;
+$('#scenes').innerHTML = ROYAL.story.map((sc, i) => {
+  const arch = i % 2 === 0, pols = sc.pols || [];
+  return `<article class="scene${i % 2 ? ' flip' : ''}${pols.length ? '' : ' solo'}">
+    <figure class="sc-big ${arch ? 'arch' : 'rect'}" data-photo="${sc.photo}"><div class="frame">${bigImg(sc.frame || sc.photo)}</div>${arch ? archLines() : ''}</figure>
+    <div class="sc-cap rv"><p class="sc-season">${sc.season}</p><h3>${sc.title}</h3>${sc.line ? `<p class="sc-line">${esc(sc.line)}</p>` : ''}</div>
+    ${pols.length ? `<div class="sc-pols">${pols.map(([n, c], k) => `<figure class="pol ${k ? 'b' : 'a'}" data-photo="${n}"><img src="${sm(n)}" alt="" decoding="async" fetchpriority="low"><figcaption>${esc(c)}</figcaption></figure>`).join('')}</div>` : ''}
   </article>`;
 }).join('');
 
@@ -206,14 +207,14 @@ const sharpen = i => [i, i + 1, i - 1, i + 2].forEach(k => {   // full-size phot
   const url = im.dataset.full; delete im.dataset.full; im.loading = 'eager';
   const pre = new Image(); pre.src = url; (pre.decode ? pre.decode() : Promise.resolve()).catch(() => {}).then(() => { im.src = url; });
 });
-const lbGo = (i, smooth) => { i = Math.max(0, Math.min(ALBUM.length - 1, i)); sharpen(i); lbTrack.scrollTo({ left: i * lbTrack.clientWidth, behavior: smooth && !reduce ? 'smooth' : 'auto' }); lbN.textContent = `${i + 1} / ${ALBUM.length}`; };
+const lbGo = (i, smooth) => { i = Math.max(0, Math.min(ALBUM_R.length - 1, i)); sharpen(i); lbTrack.scrollTo({ left: i * lbTrack.clientWidth, behavior: smooth && !reduce ? 'smooth' : 'auto' }); lbN.textContent = `${i + 1} / ${ALBUM_R.length}`; };
 function openAlbum(name) {
-  if (!lbBuilt) { lbTrack.innerHTML = ALBUM.map((n, i) => `<figure><img src="${sm(n)}" data-full="${src(n)}" alt="Photo ${i + 1} of ${ALBUM.length}" loading="lazy" decoding="async"></figure>`).join(''); lbBuilt = true; }
+  if (!lbBuilt) { lbTrack.innerHTML = ALBUM_R.map((n, i) => `<figure><img src="${sm(n)}" data-full="${src(n)}" alt="Photo ${i + 1} of ${ALBUM_R.length}" loading="lazy" decoding="async"></figure>`).join(''); lbBuilt = true; }
   lastFocus = document.activeElement; lb.hidden = false; body.classList.add('lb-open'); document.documentElement.style.overflow = 'hidden';
-  lbGo(Math.max(0, ALBUM.indexOf(name)), false); $('#lbClose').focus();
+  lbGo(Math.max(0, ALBUM_R.indexOf(name)), false); $('#lbClose').focus();
 }
 function closeAlbum() { lb.hidden = true; body.classList.remove('lb-open'); document.documentElement.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
-lbTrack.addEventListener('scroll', () => { const i = lbIndex(); lbN.textContent = `${i + 1} / ${ALBUM.length}`; sharpen(i); }, { passive: true });
+lbTrack.addEventListener('scroll', () => { const i = lbIndex(); lbN.textContent = `${i + 1} / ${ALBUM_R.length}`; sharpen(i); }, { passive: true });
 $('#lbClose').addEventListener('click', closeAlbum);
 $('#lbPrev').addEventListener('click', () => lbGo(lbIndex() - 1, true));
 $('#lbNext').addEventListener('click', () => lbGo(lbIndex() + 1, true));
@@ -489,7 +490,7 @@ function startIntro() {
   if (!loader || loader.classList.contains('done')) { go(); return; }
   const jobs = [
     document.fonts ? document.fonts.ready : Promise.resolve(),
-    new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = 'img/medallion.jpg'; }),
+    new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = 'img/royal/medallion.jpg'; }),
   ];
   let done = 0; const step = () => { done++; bar.style.transform = `scaleX(${.15 + .85 * done / jobs.length})`; };
   bar.style.transform = 'scaleX(.15)';
@@ -632,7 +633,7 @@ if (G && ST && !reduce) {
   $$('.frame img').forEach(img => G.fromTo(img, { yPercent: -5 }, { yPercent: 5, ease: 'none', scrollTrigger: { trigger: img.closest('.scene'), start: 'top bottom', end: 'bottom top', scrub: true } }));
   $$('.scene').forEach(sc => {
     G.from($('.sc-big', sc), { y: 60, opacity: 0, duration: 1.3, ease: 'power3.out', scrollTrigger: { trigger: sc, start: 'top 85%' } });
-    G.from($$('.pol', sc), { y: 80, opacity: 0, rotate: (i) => i ? 14 : -14, stagger: .15, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: $('.sc-pols', sc), start: 'top 90%' } });
+    if ($('.sc-pols', sc)) G.from($$('.pol', sc), { y: 80, opacity: 0, rotate: (i) => i ? 14 : -14, stagger: .15, duration: 1.2, ease: 'power3.out', scrollTrigger: { trigger: $('.sc-pols', sc), start: 'top 90%' } });
   });
   G.from('.cp-photo img', { scale: 1.3, duration: 2.4, ease: 'power2.out', scrollTrigger: { trigger: '.cp-photo', start: 'top 85%' } });
 

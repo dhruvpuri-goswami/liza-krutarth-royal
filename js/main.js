@@ -26,6 +26,28 @@ const body = document.body;
 const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* not supported */ } };
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+/* ---------- which invitation: this script serves two pages ----------
+   index.html           the full invitation, with every celebration
+   wedding/index.html   the wedding only (made from index.html by tools/make-wedding-page.py) */
+const ROOT = document.documentElement.dataset.root || '';           // '../' on the wedding-only page: where img/ and assets/ live
+const ONLY_WEDDING = document.documentElement.dataset.only === 'wedding';
+const EV = ONLY_WEDDING ? EVENTS.filter(e => e.main) : EVENTS;      // the celebrations shown to this guest
+const VEN = ONLY_WEDDING
+  ? Object.fromEntries(Object.entries(VENUES).filter(([id]) => EV.some(e => e.venue === id)).map(([id, v]) => [id, { ...v, forText: 'The wedding' }]))
+  : VENUES;
+const atRoot = f => /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(f) ? f : ROOT + f;   // a file path given from the site's main folder
+if (ONLY_WEDDING) {
+  body.classList.add('only-wedding');
+  const put = (sel, html) => $$(sel).forEach(el => { el.innerHTML = html; });
+  put('a[href="#celebrations"]', 'The wedding');
+  put('a[href="#venues"]', 'Venue');
+  put('.cel-head .label', 'The auspicious evening');
+  put('#cel-h', 'The <em>wedding</em>');
+  put('.cel-sub', 'Seven pheras around the sacred fire, and a lifetime together.');
+  put('#ven-h', 'The <em>venue</em>');
+  put('#icsAll', 'Save to calendar (.ics)');
+}
+
 /* ---------- artwork ---------- */
 const ML = THEME.mandalaLight, MD = THEME.mandalaDark;
 const MANDALA = {
@@ -110,10 +132,10 @@ drawJharokha();
   const first = new Date(2027, 0, 1).getDay(); // Friday
   const cells = ['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(d => `<span class="wd">${d}</span>`).concat(Array(first).fill('<span></span>'));
   for (let d = 1; d <= 31; d++) {
-    const cls = d === 31 ? 'd wed' : d === 29 || d === 30 ? 'd ev' : 'd';
+    const cls = d === 31 ? 'd wed' : !ONLY_WEDDING && (d === 29 || d === 30) ? 'd ev' : 'd';
     cells.push(`<span class="${cls}">${d}${d === 31 ? '<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M74 18C58 4 20 8 11 36C2 64 30 94 62 88C90 82 98 50 84 28C77 17 63 12 49 14"/></svg>' : ''}</span>`);
   }
-  $('#cal').innerHTML = `<div class="cal-h"><b>January</b><span>2027</span></div><div class="cal-g">${cells.join('')}</div><p class="cal-note">Dots mark Mehndi, Raas &amp; Haldi · the circle, our wedding</p>`;
+  $('#cal').innerHTML = `<div class="cal-h"><b>January</b><span>2027</span></div><div class="cal-g">${cells.join('')}</div><p class="cal-note">${ONLY_WEDDING ? 'The circle marks our wedding day' : 'Dots mark Mehndi, Raas &amp; Haldi · the circle, our wedding'}</p>`;
 })();
 
 /* ---------- countdown ---------- */
@@ -137,10 +159,10 @@ const gcal = e => {
   const v = VENUES[e.venue], s = IST(e.start), end = new Date(s.getTime() + e.hours * 3600e3);
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${enc(e.name + ' · Liza & Krutarth')}&dates=${stamp(s)}/${stamp(end)}&details=${enc(e.line)}&location=${enc(v.name + ', ' + v.address)}&ctz=Asia/Kolkata`;
 };
-$('#gcalWedding').href = gcal(EVENTS[4]);
+$('#gcalWedding').href = gcal(EVENTS.find(e => e.main) || EVENTS[EVENTS.length - 1]);
 $('#icsAll').addEventListener('click', () => {
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Liza & Krutarth//Wedding//EN', 'CALSCALE:GREGORIAN'];
-  EVENTS.forEach((e, i) => {
+  EV.forEach((e, i) => {
     const v = VENUES[e.venue], s = IST(e.start), end = new Date(s.getTime() + e.hours * 3600e3);
     L.push('BEGIN:VEVENT', `UID:liza-krutarth-${i}@invite`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(s)}`, `DTEND:${stamp(end)}`, `SUMMARY:${e.name} · Liza & Krutarth`, `DESCRIPTION:${e.line}`, `LOCATION:${(v.name + ', ' + v.address).replace(/,/g, '\\,')}`, 'END:VEVENT');
   });
@@ -148,8 +170,8 @@ $('#icsAll').addEventListener('click', () => {
   try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.join('\r\n')], { type: 'text/calendar' })); a.download = 'liza-krutarth-wedding.ics'; body.appendChild(a); a.click(); a.remove(); } catch (err) { /* blocked in previews */ }
 });
 
-/* ---------- the five chapters ---------- */
-$('#track').innerHTML = EVENTS.map(e => `
+/* ---------- the chapters: five celebrations, or the wedding alone ---------- */
+$('#track').innerHTML = EV.map(e => `
   <article class="ch" id="ch-${e.id}" style="--bg:${e.bg};--ink2:${e.ink};--acc:${e.acc}" aria-label="${esc(e.name)}">
     <div class="ch-wm" aria-hidden="true">${e.wm}</div>
     <div class="ch-grid">
@@ -164,13 +186,15 @@ $('#track').innerHTML = EVENTS.map(e => `
       </div>
     </div>
   </article>`).join('');
-$('#chDots').innerHTML = EVENTS.map(() => '<span></span>').join('');
+$('#chDots').innerHTML = EV.map(() => '<span></span>').join('');
+$('#chapters').classList.toggle('single', EV.length === 1);
 $$('.diyas').forEach(el => { el.innerHTML = Array.from({ length: 7 }, (_, i) => `<button class="diya unlit" type="button" aria-label="Light diya ${i + 1}">${Art.diya()}</button>`).join(''); });
 $$('.diyas .flame').forEach(f => { f.style.animationDelay = `${-Math.random() * 2}s`; f.style.animationDuration = `${1.1 + Math.random() * .8}s`; });
 
 /* ---------- venues ---------- */
 const framed = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
-$('#vgrid').innerHTML = Object.entries(VENUES).map(([id, v]) => `
+$('#vgrid').classList.toggle('one', Object.keys(VEN).length === 1);
+$('#vgrid').innerHTML = Object.entries(VEN).map(([id, v]) => `
   <article class="venue rv" id="v-${id}">
     <div class="archwin"><div class="aw-in velvet"><div class="map-art"><span class="aw-art">${Art.compass()}</span></div>${framed ? '' : `<iframe loading="lazy" title="Map to ${esc(v.name)}" referrerpolicy="no-referrer-when-downgrade" src="https://maps.google.com/maps?q=${enc(v.query)}&z=15&output=embed"></iframe>`}</div></div>
     <p class="v-for">${esc(v.forText)}</p>
@@ -185,7 +209,7 @@ $$('.copy').forEach(b => b.addEventListener('click', async () => {
 $$('.archwin').forEach(a => a.insertAdjacentHTML('beforeend', archLines()));
 
 /* ---------- our story: this design uses only its own five photos (ROYAL in data.js, files in img/royal) ---------- */
-const PH = 'img/royal/', ALBUM_R = ROYAL.album;
+const PH = ROOT + 'img/royal/', ALBUM_R = ROYAL.album;
 const src = n => `${PH}${n}.jpg`, sm = n => `${PH}sm/${n}.jpg`;
 /* big story photos: the small copy on phones, the full one on large screens */
 const bigImg = n => `<img src="${sm(n)}" srcset="${sm(n)} 600w, ${src(n)} 1200w" sizes="(max-width: 700px) 92vw, 46vw" alt="" decoding="async" fetchpriority="low">`;
@@ -371,7 +395,7 @@ const music = (() => {
   const M = CONFIG.music || {}, vol = Math.max(0, Math.min(1, M.volume ?? .7));
   let a = null, useSynth = !M.file, fade = 0, started = false;
   if (M.file) {
-    a = new Audio(); a.preload = 'none'; a.loop = true; a.src = M.file; a.volume = 0;
+    a = new Audio(); a.preload = 'none'; a.loop = true; a.src = atRoot(M.file); a.volume = 0;
     a.addEventListener('error', () => { if (!useSynth) { useSynth = true; if (playing) synth.play(); } });
   }
   const ramp = (to, ms, done) => {
@@ -490,7 +514,7 @@ function startIntro() {
   if (!loader || loader.classList.contains('done')) { go(); return; }
   const jobs = [
     document.fonts ? document.fonts.ready : Promise.resolve(),
-    new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = 'img/royal/medallion.jpg'; }),
+    new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = ROOT + 'img/royal/medallion.jpg'; }),
   ];
   let done = 0; const step = () => { done++; bar.style.transform = `scaleX(${.15 + .85 * done / jobs.length})`; };
   bar.style.transform = 'scaleX(.15)';
@@ -642,8 +666,8 @@ if (G && ST && !reduce) {
   G.fromTo('.cal-g .d.wed path', { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 1.4, ease: 'power2.inOut', delay: .5, scrollTrigger: { trigger: '#cal', start: 'top 75%' } });
   G.from('.diyas svg', { y: 30, opacity: 0, stagger: .08, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#contact', start: 'top 80%' } });
 
-  const mm = G.matchMedia();
-  mm.add('(min-width: 980px)', () => {
+  const mm = G.matchMedia(), many = chEls.length > 1;   // a single chapter (the wedding-only page) simply scrolls by
+  if (many) mm.add('(min-width: 980px)', () => {
     chapters.classList.add('hscroll');
     const track = $('#track'), dist = () => track.scrollWidth - innerWidth;
     const tw = G.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: {
@@ -657,7 +681,7 @@ if (G && ST && !reduce) {
     });
     return () => { chapters.classList.remove('hscroll'); G.set(track, { clearProps: 'transform' }); };
   });
-  mm.add('(max-width: 979px)', () => {
+  mm.add(many ? '(max-width: 979px)' : 'all', () => {
     chEls.forEach(c => {
       ST.create({ trigger: c, start: 'top 88%', once: true, onEnter: () => markIn(c) });
       G.from($('.ch-art', c), { rotate: -30, scale: .85, opacity: 0, duration: 1.4, ease: 'power3.out', scrollTrigger: { trigger: c, start: 'top 80%' } });

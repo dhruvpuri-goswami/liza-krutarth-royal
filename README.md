@@ -2,6 +2,18 @@
 
 A standalone static site: `index.html` opens at the site's main address (/). No build step.
 
+## Two invitations, one site
+| Address | Page | Shows |
+|---|---|---|
+| `https://dhruvpuri-goswami.github.io/liza-krutarth-royal/` | `index.html` | the full invitation: Mehndi, Raas, Haldi, Grahshanti and the wedding |
+| `https://dhruvpuri-goswami.github.io/liza-krutarth-royal/wedding/` | `wedding/index.html` | the same invitation with the wedding only |
+
+Both pages use the same `css/`, `js/`, `img/` and `assets/`. `wedding/index.html` is made from `index.html`:
+after any change to `index.html`, run `python3 tools/make-wedding-page.py` from this folder and upload both pages.
+The wedding-only page shows the event marked `main: true` in `EVENTS` (`js/data.js`) and only its venue.
+Anyone who deletes `wedding/` from the address reaches the full invitation.
+Personal greetings work on both: `.../liza-krutarth-royal/wedding/?to=Sharma%20Family`.
+
 ## Put it on GitHub Pages
 1. Create a new repository on GitHub (a private repository needs a paid GitHub plan; on a free plan it must be public, which makes the photos downloadable from the repository).
 2. **Add file → Upload files**: drag in everything *inside* this folder (so `index.html` is at the top level), then **Commit changes**.

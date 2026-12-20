@@ -27,9 +27,9 @@ const buzz = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 /* ---------- which invitation: this script serves two pages ----------
-   index.html           the full invitation, with every celebration
-   wedding/index.html   the wedding only (made from index.html by tools/make-wedding-page.py) */
-const ROOT = document.documentElement.dataset.root || '';           // '../' on the wedding-only page: where img/ and assets/ live
+   index.html           the wedding only (made from family/index.html by tools/make-wedding-page.py)
+   family/index.html    the full invitation, with every celebration */
+const ROOT = document.documentElement.dataset.root || '';           // '../' on the family page: where img/ and assets/ live
 const ONLY_WEDDING = document.documentElement.dataset.only === 'wedding';
 const EV = ONLY_WEDDING ? EVENTS.filter(e => e.main) : EVENTS;      // the celebrations shown to this guest
 const VEN = ONLY_WEDDING
